@@ -3,7 +3,7 @@
 #
 # Usage: init-minion-image.sh <rootfs dir> [output squashfs]
 #   rootfs dir       empty/new directory to debootstrap into. Must not be on a
-#                    noexec mount (gru's /srv is noexec) - use e.g.
+#                    noexec mount - use e.g.
 #                    /var/tmp/minion-rootfs.
 #   output squashfs  default /srv/squashfs/node.squashfs, which is where gru's
 #                    build-ramboot-initramfs picks it up.
@@ -40,7 +40,7 @@ fi
 mkdir -p "$DIRECTORY"
 
 # The chroot step below executes binaries from the rootfs, which fails on a
-# noexec mount (gru's /srv is one).
+# noexec mount.
 if findmnt -no OPTIONS -T "$DIRECTORY" | tr ',' '\n' | grep -qx noexec; then
     echo "$DIRECTORY is on a noexec mount - use somewhere like /var/tmp/minion-rootfs" >&2
     exit 1
