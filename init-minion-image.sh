@@ -101,7 +101,11 @@ cat > "$DIRECTORY/etc/systemd/system/tinyssh-hostkeys.service" << 'EOF'
 [Unit]
 Description=Generate tinysshd host keys
 ConditionPathExists=!/etc/tinyssh/sshkeydir
-Before=tinysshd.socket
+# No default dependencies: those would order this after basic.target, which is
+# itself after sockets.target - an ordering cycle with Before= below.
+DefaultDependencies=no
+After=local-fs.target
+Before=sockets.target tinysshd.socket
 
 [Service]
 Type=oneshot
