@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Build the minion OS image (node.squashfs) that gru RAM-boots the minions into.
 #
-# Usage: init-minion-image.sh <rootfs dir> [output squashfs]
+# Usage: init-minion-image.sh [--lock-root] <rootfs dir> [output squashfs]
+#   --lock-root      do not ask for a root password; lock it instead. The minions
+#                    are then reachable only over SSH with the key below (no
+#                    console login). Needed for unattended builds.
 #   rootfs dir       empty/new directory to debootstrap into. Must not be on a
 #                    noexec mount - use e.g.
 #                    /var/tmp/minion-rootfs.
@@ -20,8 +23,14 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
+LOCK_ROOT=0
+if [ "${1:-}" = "--lock-root" ]; then
+    LOCK_ROOT=1
+    shift
+fi
+
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-    echo "Usage: $0 <rootfs dir> [output squashfs, default /srv/squashfs/node.squashfs]" >&2
+    echo "Usage: $0 [--lock-root] <rootfs dir> [output squashfs, default /srv/squashfs/node.squashfs]" >&2
     exit 1
 fi
 
@@ -127,8 +136,13 @@ mount -t proc /proc "$DIRECTORY/proc"
 mount -t sysfs /sys "$DIRECTORY/sys"
 mount --bind /dev "$DIRECTORY/dev"
 
-echo "Setting root password for chroot environment..."
-chroot "$DIRECTORY" /usr/bin/passwd root
+if [ "$LOCK_ROOT" -eq 1 ]; then
+    echo "Locking the root password (SSH key login only)..."
+    chroot "$DIRECTORY" /usr/bin/passwd -l root
+else
+    echo "Setting root password for chroot environment..."
+    chroot "$DIRECTORY" /usr/bin/passwd root
+fi
 
 # Unmount before packing, otherwise mksquashfs walks the host's /proc, /sys
 # and /dev through the chroot mounts.
